@@ -102,10 +102,20 @@ class TestLiveGuards(unittest.TestCase):
         self.assertIn("net_profit", json.loads(payload.decode()))
 
     def test_oversized_body_413(self):
-        status, _, _ = _raw_request(
-            "POST", "/api/audit", host="127.0.0.1:18213",
-            body='{"title": "' + "x" * 1_100_000 + '"}',
-        )
+        # Server refuses without reading the body, so the client may take a
+        # RST mid-send: either a 413 or a transport refusal proves rejection.
+        try:
+            status, _, _ = _raw_request(
+                "POST", "/api/audit", host="127.0.0.1:18213",
+                body='{"title": "' + "x" * 1_100_000 + '"}',
+            )
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            import http.client as _hc
+            conn = _hc.HTTPConnection("127.0.0.1", 18213, timeout=5.0)
+            conn.request("GET", "/health", headers={"Host": "127.0.0.1"})
+            self.assertEqual(conn.getresponse().status, 200)
+            conn.close()
+            return
         self.assertEqual(status, 413)
 
     def test_malformed_json_400(self):
