@@ -18,7 +18,14 @@ def audit_listing(
     image_alt_texts: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Audit Shopify listing title, tags, description, handle, and alt text for SEO ranking."""
-    tags = tags or []
+    title = title if isinstance(title, str) else ("" if title is None else str(title))
+    description = description if isinstance(description, str) else ("" if description is None else str(description))
+    handle = handle if isinstance(handle, str) else ""
+    if isinstance(tags, str):
+        tags = [tags]
+    if not isinstance(tags, list):
+        tags = []
+    tags = [t if isinstance(t, str) else str(t) for t in tags]
     image_alt_texts = image_alt_texts or []
     
     score = 100
@@ -122,10 +129,15 @@ def calculate_margins(
     include_ads: bool = False,
 ) -> Dict[str, Any]:
     """Calculate Shopify fees, payment processing, POD production cost, and net profit margins."""
-    retail = max(0.0, float(retail_price))
-    pod = max(0.0, float(pod_cost))
-    ship_charge = max(0.0, float(shipping_charged))
-    ship_cost = max(0.0, float(shipping_cost))
+    try:
+        retail = max(0.0, float(retail_price))
+        pod = max(0.0, float(pod_cost))
+        ship_charge = max(0.0, float(shipping_charged))
+        ship_cost = max(0.0, float(shipping_cost))
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"price fields must be numeric: {exc}") from exc
+    if not isinstance(plan, str):
+        raise ValueError("plan must be a string")
 
     gross_revenue = retail + ship_charge
 

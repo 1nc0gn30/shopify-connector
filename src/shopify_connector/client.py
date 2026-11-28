@@ -286,15 +286,17 @@ class ShopifyClient:
         if isinstance(tags, str):
             tags = [t.strip() for t in tags.split(",") if t.strip()]
 
-        variants = input_data.get("variants") or [
-            {
-                "id": f"gid://shopify/ProductVariant/{int(time.time()) + 1}",
-                "title": "Default Title",
-                "price": str(input_data.get("price", "29.95")),
-                "sku": input_data.get("sku", f"SKU-{int(time.time())}"),
-                "inventoryQuantity": 50,
-            }
-        ]
+        variants = input_data.get("variants")
+        if not isinstance(variants, list) or not all(isinstance(v, dict) for v in variants):
+            variants = [
+                {
+                    "id": f"gid://shopify/ProductVariant/{int(time.time()) + 1}",
+                    "title": "Default Title",
+                    "price": str(input_data.get("price", "29.95")),
+                    "sku": input_data.get("sku", f"SKU-{int(time.time())}"),
+                    "inventoryQuantity": 50,
+                }
+            ]
 
         product_record = {
             "id": new_id,
@@ -304,7 +306,10 @@ class ShopifyClient:
             "vendor": input_data.get("vendor", "YourDigitalSpace"),
             "productType": input_data.get("productType", "General Merchandise"),
             "tags": tags,
-            "totalInventory": sum(v.get("inventoryQuantity", 0) for v in variants),
+            "totalInventory": sum(
+                q if isinstance(q, (int, float)) and not isinstance(q, bool) else 0
+                for q in (v.get("inventoryQuantity", 0) for v in variants)
+            ),
             "variants": variants,
             "images": input_data.get("images", []),
             "seo": input_data.get("seo", {"title": title, "description": input_data.get("description", "")}),

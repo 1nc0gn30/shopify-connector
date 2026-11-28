@@ -14,9 +14,27 @@ import re
 from typing import Any, Dict, List, Optional
 
 
+def _as_str(val: Any, default: str = "") -> str:
+    if isinstance(val, str):
+        return val
+    if val is None:
+        return default
+    return str(val)
+
+
+def _as_list(val: Any) -> list:
+    if isinstance(val, list):
+        return val
+    if isinstance(val, str):
+        return [val]
+    return []
+
+
 def transpile_etsy_to_shopify(etsy_data: Dict[str, Any]) -> Dict[str, Any]:
     """Transpile Etsy listing payload into a validated Shopify product structure."""
-    raw_title = etsy_data.get("title", "Handmade Artisanal Product")
+    if not isinstance(etsy_data, dict):
+        etsy_data = {}
+    raw_title = _as_str(etsy_data.get("title"), "Handmade Artisanal Product")
     
     # Clean title for Shopify: keep first 70 characters clean, or use full
     shopify_title = raw_title.split(" | ")[0] if len(raw_title) > 90 else raw_title
@@ -34,7 +52,7 @@ def transpile_etsy_to_shopify(etsy_data: Dict[str, Any]) -> Dict[str, Any]:
         tags = []
 
     # Format description into clean HTML
-    raw_desc = etsy_data.get("description", "")
+    raw_desc = _as_str(etsy_data.get("description", ""))
     lines = [line.strip() for line in raw_desc.split("\n") if line.strip()]
     
     html_paragraphs = []
@@ -48,12 +66,21 @@ def transpile_etsy_to_shopify(etsy_data: Dict[str, Any]) -> Dict[str, Any]:
     description_html = "\n".join(html_paragraphs)
     description_html = re.sub(r"(<li>.*?</li>\n?)+", r"<ul>\g<0></ul>", description_html, flags=re.DOTALL)
 
-    retail_price = str(etsy_data.get("price") or etsy_data.get("retail_price", "34.95"))
-    compare_at_price = str(round(float(retail_price) * 1.25, 2))
+    try:
+        retail_price = str(etsy_data.get("price") or etsy_data.get("retail_price", "34.95"))
+        compare_at_price = str(round(float(retail_price) * 1.25, 2))
+    except (TypeError, ValueError):
+        retail_price, compare_at_price = "34.95", "43.69"
 
     # Build variants (supporting S, M, L, XL, 2XL or custom)
     sizes = etsy_data.get("sizes") or ["S", "M", "L", "XL", "2XL"]
     colors = etsy_data.get("colors") or ["Default"]
+    if not isinstance(sizes, list):
+        sizes = [sizes]
+    if not isinstance(colors, list):
+        colors = [colors]
+    sizes = [_as_str(s, "OS") or "OS" for s in sizes] or ["OS"]
+    colors = [_as_str(c, "Default") or "Default" for c in colors] or ["Default"]
     
     variants = []
     for c in colors:
@@ -70,7 +97,7 @@ def transpile_etsy_to_shopify(etsy_data: Dict[str, Any]) -> Dict[str, Any]:
 
     # Images
     images = []
-    for img_url in etsy_data.get("images", []):
+    for img_url in _as_list(etsy_data.get("images", [])):
         if isinstance(img_url, str):
             images.append({"src": img_url, "altText": shopify_title})
         elif isinstance(img_url, dict):
@@ -84,8 +111,8 @@ def transpile_etsy_to_shopify(etsy_data: Dict[str, Any]) -> Dict[str, Any]:
         "title": shopify_title,
         "handle": handle,
         "bodyHtml": description_html,
-        "vendor": etsy_data.get("vendor", "YourDigitalSpace"),
-        "productType": etsy_data.get("category") or etsy_data.get("productType", "Apparel & Accessories"),
+        "vendor": _as_str(etsy_data.get("vendor"), "YourDigitalSpace") or "YourDigitalSpace",
+        "productType": _as_str(etsy_data.get("category") or etsy_data.get("productType"), "Apparel & Accessories") or "Apparel & Accessories",
         "tags": tags,
         "status": "DRAFT",
         "variants": variants,

@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 import urllib.request
 from typing import List, Optional
@@ -16,25 +15,8 @@ from typing import List, Optional
 from .client import ShopifyClient
 from .mcp_server import ShopifyMcpServer
 from .seo_engine import audit_listing, calculate_margins
-from .server import run_server
+from .server import _default_bind_host, run_server
 from .transpiler import transpile_etsy_to_shopify
-
-
-def _default_bind_host() -> str:
-    """Bind address: localhost unless explicitly opted in via $ZOTH_BIND_HOST or
-    $HOST (IP literal only; zsh sets HOST to the hostname) or --host."""
-    import ipaddress
-    for var in ("ZOTH_BIND_HOST", "HOST"):
-        val = os.environ.get(var, "").strip()
-        if val == "localhost":
-            return "127.0.0.1"
-        if val:
-            try:
-                ipaddress.ip_address(val)
-                return val
-            except ValueError:
-                pass
-    return "127.0.0.1"
 
 
 # ANSI Formatting

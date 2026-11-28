@@ -191,7 +191,7 @@ class TestServerIntegration(unittest.TestCase):
             data = json.loads(resp.read().decode())
             self.assertEqual(data["status"], "ok")
             self.assertEqual(data["service"], "shopify-connector")
-            self.assertEqual(data["port"], 8113)
+            self.assertEqual(data["port"], TEST_PORT)
 
     def test_stats_and_products_endpoints(self):
         stats_url = f"http://127.0.0.1:{TEST_PORT}/api/stats"
