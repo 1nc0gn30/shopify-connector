@@ -31,7 +31,7 @@ C_RESET = "\033[0m"
 
 
 def print_banner() -> None:
-    print(f"{C_GOLD}{C_BOLD}🛍️ SHOPIFY CONNECTOR v2.5.0{C_RESET}")
+    print(f"{C_GOLD}{C_BOLD}🛍️ SHOPIFY CONNECTOR v2.6.0{C_RESET}")
     print(f"{C_DIM}Shopify GraphQL Admin API & POD Multi-Channel Sync Engine{C_RESET}")
     print(f"{C_DIM}Engineered by 1nc0gn30 (@1nc0gn30) • NullAI Platform{C_RESET}\n")
 
@@ -49,7 +49,7 @@ def cmd_status(host: str = "127.0.0.1", port: int = 8113, as_json: bool = False)
     data = {
         "status": "online" if live_info else "standby",
         "service": "shopify-connector",
-        "version": "2.5.0",
+        "version": "2.6.0",
         "port": port,
         "is_configured": client.is_configured(),
         "shop_domain": client.shop_domain or "simulation.myshopify.com",
@@ -78,7 +78,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         prog="shopify-connector",
         description="Autonomous Shopify GraphQL Admin API & POD E-Commerce Engine for Antigravity & AI Agents.",
     )
-    parser.add_argument("-v", "--version", action="version", version="shopify-connector 2.5.0")
+    parser.add_argument("-v", "--version", action="version", version="shopify-connector 2.6.0")
     parser.add_argument("--status", action="store_true", help="Print local service status and configuration")
     parser.add_argument("--json", action="store_true", help="Output status/telemetry as JSON")
     parser.add_argument("--host", default=_default_bind_host(), help="Host interface (default: 127.0.0.1)")

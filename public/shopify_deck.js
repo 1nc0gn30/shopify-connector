@@ -66,6 +66,91 @@ document.addEventListener('DOMContentLoaded', () => {
   startSSE();
   recalculateMargins();
   executeTranspilation();
+  applyReplayFromURL();
+});
+
+// Shareable replay links (?retail=&pod=&ship=&plan=&ads=&preset=&q=, v2.6.0).
+// One-shot applier: validated + allowlisted values only, consumed once per load.
+const REPLAY_PLANS = ['basic', 'shopify', 'advanced'];
+const REPLAY_PRESETS = ['sweatshirt', 'mug', 'tote'];
+function replayNum(v, min, max, fb) {
+  const n = parseFloat(v);
+  if (!isFinite(n) || n < min || n > max) return fb;
+  return Math.round(n * 100) / 100;
+}
+function applyReplayFromURL() {
+  if (window.__replayConsumed) return;
+  window.__replayConsumed = true;
+  let params;
+  try { params = new URLSearchParams(window.location.search || ''); } catch (e) { return; }
+  if (!params || [...params.keys()].length === 0) return;
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== null) el.value = v; };
+  const retail = params.has('retail') ? replayNum(params.get('retail'), 5, 9999, null) : null;
+  const pod = params.has('pod') ? replayNum(params.get('pod'), 1, 9999, null) : null;
+  const ship = params.has('ship') ? replayNum(params.get('ship'), 0, 999, null) : null;
+  setVal('simRetail', retail); setVal('simPod', pod); setVal('simShipping', ship);
+  if (params.has('plan') && REPLAY_PLANS.includes(params.get('plan'))) setVal('simPlan', params.get('plan'));
+  const adsEl = document.getElementById('simAds');
+  if (adsEl && params.has('ads')) adsEl.checked = params.get('ads') === '1';
+  const preset = params.get('preset');
+  if (preset && REPLAY_PRESETS.includes(preset)) {
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.getAttribute('data-preset') === preset));
+    loadTranspilerPreset(preset);
+  }
+  if (params.has('q')) {
+    const q = String(params.get('q') || '').slice(0, 80);
+    setVal('catalogSearch', q);
+    searchProducts(q);
+  }
+  recalculateMargins();
+  executeTranspilation();
+}
+function buildReplayLink() {
+  const val = (id) => { const el = document.getElementById(id); return el ? el.value : ''; };
+  const ads = document.getElementById('simAds');
+  const active = document.querySelector('.preset-btn.active');
+  const q = val('catalogSearch');
+  const params = new URLSearchParams();
+  if (val('simRetail') !== '') params.set('retail', String(val('simRetail')).slice(0, 12));
+  if (val('simPod') !== '') params.set('pod', String(val('simPod')).slice(0, 12));
+  if (val('simShipping') !== '') params.set('ship', String(val('simShipping')).slice(0, 12));
+  if (val('simPlan') !== '') params.set('plan', String(val('simPlan')).slice(0, 16));
+  params.set('ads', ads && ads.checked ? '1' : '0');
+  if (active) params.set('preset', String(active.getAttribute('data-preset') || '').slice(0, 16));
+  if (q) params.set('q', String(q).slice(0, 80));
+  return window.location.origin + window.location.pathname + '?' + params.toString();
+}
+function copyReplayLink(btn) {
+  const link = buildReplayLink();
+  const done = () => {
+    if (!btn) return;
+    const orig = btn.textContent;
+    btn.textContent = '✓ Replay link copied';
+    setTimeout(() => { btn.textContent = orig; }, 1600);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(link).then(done).catch(() => fallbackCopyReplayLink(link, done));
+  } else {
+    fallbackCopyReplayLink(link, done);
+  }
+}
+function fallbackCopyReplayLink(link, done) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = link;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'absolute';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+  } catch (e) { /* clipboard unavailable; link still built */ }
+  if (done) done();
+}
+document.addEventListener('click', (e) => {
+  const t = e.target && e.target.closest ? e.target.closest('[data-action="copy-replay-link"]') : null;
+  if (t && t.getAttribute('data-action') === 'copy-replay-link') copyReplayLink(t);
 });
 
 // Event Listeners Setup

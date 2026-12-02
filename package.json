@@ -1,6 +1,6 @@
 {
   "name": "shopify-connector",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "Shopify GraphQL Admin API & POD sync engine with 1-click Etsy listing transpiler, net profit simulator, and Antigravity MCP suite.",
   "author": "1nc0gn30 (@1nc0gn30)",
   "license": "MIT",
